@@ -1,0 +1,44 @@
+name: Build & Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  host-tests:
+    name: Host-side Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: sudo apt-get install -y cmake ninja-build gcc
+
+      - name: Configure
+        run: cmake -B build-host -G Ninja -DBUILD_HOST_TESTS=ON
+
+      - name: Build
+        run: ninja -C build-host
+
+      - name: Run tests
+        run: ctest --test-dir build-host --output-on-failure
+
+  arm-build:
+    name: ARM Cross-Compilation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ARM toolchain
+        run: sudo apt-get install -y cmake ninja-build gcc-arm-none-eabi
+
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/arm-toolchain.cmake
+
+      - name: Build
+        run: ninja -C build
+
+      - name: Report firmware size
+        run: arm-none-eabi-size build/firmware.elf
